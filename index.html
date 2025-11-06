@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administrative Assistant Copilot Go-To Playbook</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .tab-button.active { box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1); }
+    .chart-container { position: relative; width: 100%; max-width: 300px; height: 300px; max-height: 300px; }
+    .workflow-card-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out, padding 0.3s ease-out; }
+    .workflow-card.open .workflow-card-content { max-height: 1000px; padding-top: 1rem; padding-bottom: 1rem; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+  <header class="sticky top-0 z-50 bg-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row justify-between items-center">
+      <h1 class="text-2xl font-extrabold text-indigo-600 tracking-tight mb-2 md:mb-0">
+        <span class="text-gray-700">🧭</span> Copilot Go-To Playbook
+      </h1>
+      <nav id="app-navigation" class="flex flex-wrap justify-center space-x-2 sm:space-x-4">
+        <button data-filter="all" class="tab-button active px-3 py-1 rounded-full text-sm font-medium transition duration-150 ease-in-out bg-indigo-600 text-white hover:bg-indigo-700">All Workflows (10)</button>
+        <button data-filter="Word" class="tab-button px-3 py-1 rounded-full text-sm font-medium transition duration-150 ease-in-out bg-indigo-100 text-indigo-800 hover:bg-indigo-200">Word (3)</button>
+        <button data-filter="Excel" class="tab-button px-3 py-1 rounded-full text-sm font-medium transition duration-150 ease-in-out bg-indigo-100 text-indigo-800 hover:bg-indigo-200">Excel (2)</button>
+        <button data-filter="Outlook" class="tab-button px-3 py-1 rounded-full text-sm font-medium transition duration-150 ease-in-out bg-indigo-100 text-indigo-800 hover:bg-indigo-200">Outlook (2)</button>
+        <button data-filter="Teams" class="tab-button px-3 py-1 rounded-full text-sm font-medium transition duration-150 ease-in-out bg-indigo-100 text-indigo-800 hover:bg-indigo-200">Teams (3)</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
+    <section class="mb-12 p-6 bg-white rounded-xl shadow-xl border-t-4 border-indigo-500">
+      <h2 class="text-3xl font-bold text-indigo-600 mb-4">Working Smarter, Not Harder</h2>
+      <p class="text-lg text-gray-700 mb-6">This playbook helps you delegate the draft to Copilot across Microsoft 365. Find the right workflow, follow the steps, and use the copy-ready prompt. Start with context, refine, and always proof your work.</p>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="p-4 bg-indigo-50 rounded-lg">
+          <h3 class="font-semibold text-xl text-indigo-700 mb-2">Copilot Fundamentals</h3>
+          <ul class="space-y-2 text-sm text-gray-700 list-disc list-inside">
+            <li>Visibility: Copilot sees the file or email you are in and Microsoft 365 content your account can access.</li>
+            <li>Limits: It does not browse the open web or personal drives.</li>
+            <li>Golden rule: Start with context for file, role, and format, then chain a follow-up instruction to refine.</li>
+            <li>Your role: You remain the editor and compliance owner.</li>
+          </ul>
+        </div>
+        <div class="p-4 bg-yellow-50 rounded-lg">
+          <h3 class="font-semibold text-xl text-yellow-700 mb-2">The RISEN Prompt Checklist</h3>
+          <ul class="space-y-2 text-sm text-gray-700 list-disc list-inside">
+            <li>Role: Act as a campus secretary.</li>
+            <li>Intent: Draft a reply that confirms requirements and next steps.</li>
+            <li>Specificity and Source: Use two files and keep a formal tone.</li>
+            <li>Execution: Output a numbered list and a three-bullet summary.</li>
+            <li>Navigation and Notice: Confirm if any PII is present and warn me if so.</li>
+          </ul>
+        </div>
+        <div class="flex flex-col items-center justify-center p-4 bg-green-50 rounded-lg">
+          <h3 class="font-semibold text-xl text-green-700 mb-2">Workflow Focus</h3>
+          <div class="chart-container mx-auto">
+            <canvas id="workflowDistribution"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow-explorer">
+      <h2 class="text-3xl font-bold text-gray-700 mb-6 border-b pb-2">Interactive Workflows by Application</h2>
+      <div id="workflow-cards" class="space-y-6"></div>
+    </section>
+
+    <footer class="mt-16 p-6 bg-gray-700 text-white rounded-xl">
+      <h2 class="text-2xl font-bold text-red-400 mb-4">Guardrails: Limits and Compliance Checklist</h2>
+      <div class="grid md:grid-cols-2 gap-6">
+        <div>
+          <h3 class="font-semibold text-xl mb-2 text-red-300">Hard Limits</h3>
+          <ul class="space-y-2 text-sm list-disc list-inside text-gray-200">
+            <li>Do not paste PII or confidential details into prompts.</li>
+            <li>Use Copilot to draft, not to decide policy. Policy must come from the source file.</li>
+            <li>Copilot uses internal Microsoft 365 data only and will not pull from public web sources.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-semibold text-xl mb-2 text-red-300">Pre-Send Checklist</h3>
+          <ul class="space-y-2 text-sm list-disc list-inside text-gray-200">
+            <li>Facts verified against the source file</li>
+            <li>Dates, amounts, and names correct</li>
+            <li>No unnecessary student or staff details included</li>
+            <li>Approved tone for the audience</li>
+            <li>Attachments present and named clearly</li>
+          </ul>
+        </div>
+      </div>
+      <p class="mt-6 text-center text-sm text-gray-300">Working statement: Copilot helps me organize, verify, and format faster so I can focus on higher-level work. It does not replace my thinking. It supports my accuracy and efficiency.</p>
+    </footer>
+  </main>
+
+  <script>
+    const playbookData = [
+      {
+        app: 'Word',
+        title: '1) Multi-Document Synthesis and Tone Control',
+        description: 'Draft a letter or memo that pulls content from multiple source files in OneDrive or SharePoint.',
+        whatYouNeed: 'Word, source files saved in Microsoft 365 such as Grant_Application_2024.docx and Meeting_Notes_Q3.pdf.',
+        steps: [
+          'Open a new or existing Word document.',
+          'Select the Copilot icon in the ribbon.',
+          'Give role and context. Reference the files. State the task.',
+          'Refine the output by asking for length and tone adjustments.',
+          'Run a compliance check for names, dates, amounts, and attributions.'
+        ],
+        prompt: 'Act as a district executive assistant. Using the format of Grant_Application_2024.docx and the points in Meeting_Notes_Q3.pdf, draft a one-page letter of intent with an executive summary, three key commitments, and a closing call to meet next week. Keep the tone professional and supportive.'
+      },
+      {
+        app: 'Excel',
+        title: '2) Bookkeeping Analysis and Variance Summary',
+        description: 'Spot over-budget lines, trend changes, or variances over a threshold.',
+        whatYouNeed: 'Workbook with Actual and Budget columns such as column B for Actual and column C for Budget.',
+        steps: [
+          'Open the workbook and select the relevant sheet.',
+          'Open Copilot in the ribbon.',
+          'Ask to compare Actual and Budget and list items over ten percent by department.',
+          'Ask for a driver column using notes in column F.',
+          'Place the table in a new sheet named Variance >10%.'
+        ],
+        prompt: 'Review this sheet. Compare column B Actual and column C Budget. Create a table of all rows with a variance over ten percent. Include Department, Line Item, Variance Percent, and a one sentence driver using notes in column F. Place the table in a new sheet named Variance >10%.'
+      },
+      {
+        app: 'Outlook',
+        title: '3) Scheduling and Consolidation',
+        description: 'Find overlapping availability, draft an invite, and include a brief summary from an email thread.',
+        whatYouNeed: 'Outlook with access to free and busy information and the source email or request details.',
+        steps: [
+          'Open the thread or start a new email.',
+          'Open Copilot.',
+          'Ask for three meeting times next week when both attendees are free for 45 minutes.',
+          'Ask to draft a calendar invite titled Budget Review with a three bullet purpose using your text.',
+          'Review the times and the draft and send.'
+        ],
+        prompt: 'Find three 45 minute slots next week when both Dr. Smith and Ms. Jones are available. Then draft a calendar invite titled Budget Review that includes a three bullet purpose summary using this request text. Keep the tone concise and professional.'
+      },
+      {
+        app: 'Teams',
+        title: '4) Action Extraction and Policy Lookup',
+        description: 'Pull action items from a long chat and confirm a policy from shared files.',
+        whatYouNeed: 'Teams chat or channel history and policies stored in Microsoft 365 where Copilot can search.',
+        steps: [
+          'Open the Teams chat or channel.',
+          'Open Copilot.',
+          'Ask for five action items from the last seven days with owner and due date.',
+          'Ask to confirm the PTO policy for sick day accrual from the latest HR policy file and return the rule and file name.',
+          'Verify the cited policy and post the checklist back to the channel.'
+        ],
+        prompt: 'Create a checklist of five next steps from this chat over the past seven days, listing owner and due date when available. Then confirm the current PTO sick day accrual rule from our HR policy files in this team and cite the file name you used.'
+      },
+      {
+        app: 'Word',
+        title: '5) Grant Intake: Summary, Gap Analysis, and Email Draft',
+        description: 'Get a quick read, a risk scan, and a communication draft for a new RFP.',
+        whatYouNeed: 'Full RFP text and your standard application checklist.',
+        steps: [
+          'Open Word and paste the RFP below your prompt.',
+          'Ask for a targeted summary of eligibility, required deliverables, and submission deadline.',
+          'Ask for three process gaps that could block compliance.',
+          'Ask for an action oriented email to Dr. Name that lists the three items.'
+        ],
+        prompt: 'Analyze the RFP below. Provide a concise summary focused on Applicant Eligibility, Required Deliverables, and Submission Deadline. Then list three process gaps that could block compliance. Finally draft an action oriented email to Dr. Name with those three items.'
+      },
+      {
+        app: 'Word',
+        title: '6) CFO Brief: Data Points, Executive Summary, and Board Q and A',
+        description: 'Condense a quarterly report into briefing points and anticipate questions.',
+        whatYouNeed: 'Quarterly Financial Report excerpts.',
+        steps: [
+          'In Word or Outlook paste the key report text.',
+          'Ask to extract Net Operating Income, Total Revenue Q3 vs Q2 change, and the three largest budget variances.',
+          'Ask for a one page internal summary with clear bold headings and a neutral positive tone.',
+          'Ask for three likely Board questions with concise data based answers.'
+        ],
+        prompt: 'Review the following quarterly financial excerpt and extract Net Operating Income, Total Revenue Q3 vs Q2 change, and the three largest budget variances. Then write a one page internal summary with bold headings and a neutral positive tone. Finally anticipate three likely Board questions with concise answers.'
+      },
+      {
+        app: 'Teams',
+        title: '7) District Office: Board Presentation Preparation',
+        description: 'Summarize chat discussions and extract action items into a formal template.',
+        whatYouNeed: 'Teams Leadership Team chat and the Board_Cover_Sheet.docx template.',
+        steps: [
+          'Open the Leadership Team chat in Teams.',
+          'Ask to summarize last week and extract action items into the Board_Cover_Sheet.docx template with owner and due date.'
+        ],
+        prompt: 'Summarize last week in the Leadership Team chat. Extract action items and format them into the Board_Cover_Sheet.docx template including owner and due date.'
+      },
+      {
+        app: 'Excel',
+        title: '8) Campus: Timekeeping Compliance Check',
+        description: 'Review weekly time sheets to flag unapproved overtime.',
+        whatYouNeed: 'Weekly_Time_Sheet.xlsx in Excel.',
+        steps: [
+          'Open Weekly_Time_Sheet.xlsx in Excel.',
+          'Ask to list staff over 40 hours without a signed overtime form and output a table of Employee, Total Hours, and OT Form On File.'
+        ],
+        prompt: 'Review Weekly_Time_Sheet.xlsx. Highlight employees over 40 hours and determine whether a signed overtime form exists. Output a three column table of Employee, Total Hours, and OT Form On File.'
+      },
+      {
+        app: 'Outlook',
+        title: '9) Athletics: Press Release and Social Adaptations',
+        description: 'Generate a formal press release and adapt for social media.',
+        whatYouNeed: 'Event date, place, schedule, and ticket link.',
+        steps: [
+          'In Word ask for a press release outline for the event.',
+          'Ask for the full press release with a placeholder quote and an enthusiastic professional tone.',
+          'Ask for a short post for X and a longer Instagram caption with a call to buy tickets at the link.'
+        ],
+        prompt: 'Draft a press release for the Regional Track and Field Championship on April 15 at Campus Stadium. Insert a placeholder quote and emphasize school spirit. Then produce an X post and an Instagram caption with a call to buy tickets at the provided link.'
+      },
+      {
+        app: 'Teams',
+        title: '10) Policy Comparison and SOP Drafting',
+        description: 'Translate policy changes into an SOP and an urgent memo.',
+        whatYouNeed: 'Old policy text, new policy text, and a Superintendent memo template.',
+        steps: [
+          'In Word paste the old policy and the new policy below it.',
+          'Ask for a two column change table focused on eligibility, notification, and usage limits.',
+          'Ask for a numbered SOP for administrative staff based on the new notification rules.',
+          'Ask for a memo from the Superintendent that announces the change and attaches the SOP.'
+        ],
+        prompt: 'I will paste the old policy and the new policy. Create a two column table called Key Change Area and Summary of Difference focused on eligibility, notification, and usage limits. Then draft a numbered SOP for administrative staff based on the new notification rules and a memo announcing the change.'
+      }
+    ];
+
+    let activeFilter = 'all';
+
+    function renderPlaybook() {
+      const cardsContainer = document.getElementById('workflow-cards');
+      cardsContainer.innerHTML = '';
+      const filtered = playbookData.filter(item => activeFilter === 'all' || item.app === activeFilter);
+      if (filtered.length === 0) {
+        cardsContainer.innerHTML = '<p class="text-center text-lg text-gray-500 py-12">No workflows found for the selected application.</p>';
+        return;
+      }
+      filtered.forEach(item => {
+        const appColor = getAppColor(item.app);
+        const card = `
+          <div class="workflow-card bg-white rounded-xl shadow-md overflow-hidden transition duration-300 ease-in-out hover:shadow-lg border-l-4 ${appColor.border}">
+            <button class="workflow-header w-full flex justify-between items-center p-5 text-left font-semibold text-lg" onclick="toggleCard(this)">
+              <div class="flex items-center space-x-3">
+                <span class="text-xl ${appColor.text}">${getAppIcon(item.app)}</span>
+                <span class="text-gray-900">${item.title}</span>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-full ${appColor.bg} ${appColor.text} uppercase">${item.app}</span>
+              </div>
+              <span class="arrow-icon transform transition-transform duration-300">▼</span>
+            </button>
+            <div class="workflow-card-content border-t border-gray-100">
+              <div class="px-5 grid md:grid-cols-3 gap-6">
+                <div class="col-span-1 border-r pr-4">
+                  <p class="font-bold text-base text-gray-700 mb-1">${item.description}</p>
+                  <h4 class="font-semibold text-sm text-gray-600 mt-3">What You Need</h4>
+                  <p class="text-sm text-gray-500">${item.whatYouNeed}</p>
+                </div>
+                <div class="col-span-2">
+                  <h4 class="font-semibold text-base ${appColor.text} mb-2">Click by Click Steps</h4>
+                  <ol class="list-decimal list-inside text-sm text-gray-700 space-y-1">
+                    ${item.steps.map(s => `<li>${s}</li>`).join('')}
+                  </ol>
+                  <h4 class="font-semibold text-base ${appColor.text} mt-4 mb-2">Copy Ready Prompt</h4>
+                  <div class="p-3 bg-gray-100 rounded-lg text-sm font-mono whitespace-pre-wrap relative">
+                    ${item.prompt}
+                    <button class="absolute top-2 right-2 p-1 bg-indigo-200 text-indigo-800 rounded-full text-xs font-semibold hover:bg-indigo-300 transition" onclick="copyToClipboard(this, '${item.prompt.replace(/'/g, "\\'")}')">Copy</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+        cardsContainer.insertAdjacentHTML('beforeend', card);
+      });
+      updateTabCounts();
+    }
+
+    function toggleCard(button) {
+      const card = button.closest('.workflow-card');
+      const arrow = card.querySelector('.arrow-icon');
+      const isOpen = card.classList.toggle('open');
+      arrow.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    function applyFilter(filter) {
+      activeFilter = filter;
+      document.querySelectorAll('.tab-button').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.classList.add('active', 'bg-indigo-600', 'text-white');
+          btn.classList.remove('bg-indigo-100', 'text-indigo-800');
+        } else {
+          btn.classList.remove('active', 'bg-indigo-600', 'text-white');
+          btn.classList.add('bg-indigo-100', 'text-indigo-800');
+        }
+      });
+      renderPlaybook();
+    }
+
+    function updateTabCounts() {
+      const counts = playbookData.reduce((acc, item) => {
+        acc[item.app] = (acc[item.app] || 0) + 1;
+        acc.all = (acc.all || 0) + 1;
+        return acc;
+      }, {});
+      document.querySelectorAll('.tab-button').forEach(btn => {
+        const filter = btn.dataset.filter;
+        const count = counts[filter] || 0;
+        let label = filter === 'all' ? 'All Workflows' : filter;
+        btn.textContent = `${label} (${count})`;
+      });
+    }
+
+    function getAppColor(app) {
+      switch (app) {
+        case 'Word': return { border: 'border-blue-500', bg: 'bg-blue-100', text: 'text-blue-800' };
+        case 'Excel': return { border: 'border-green-500', bg: 'bg-green-100', text: 'text-green-800' };
+        case 'Outlook': return { border: 'border-orange-500', bg: 'bg-orange-100', text: 'text-orange-800' };
+        case 'Teams': return { border: 'border-purple-500', bg: 'bg-purple-100', text: 'text-purple-800' };
+        default: return { border: 'border-indigo-500', bg: 'bg-indigo-100', text: 'text-indigo-800' };
+      }
+    }
+
+    function getAppIcon(app) {
+      switch (app) {
+        case 'Word': return '📄';
+        case 'Excel': return '📊';
+        case 'Outlook': return '📧';
+        case 'Teams': return '💬';
+        default: return '💼';
+      }
+    }
+
+    function setupChart() {
+      const counts = playbookData.reduce((acc, item) => { acc[item.app] = (acc[item.app] || 0) + 1; return acc; }, {});
+      const labels = Object.keys(counts);
+      const values = Object.values(counts);
+      new Chart(document.getElementById('workflowDistribution'), {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data: values, backgroundColor: ['rgb(59,130,246)','rgb(16,185,129)','rgb(249,115,22)','rgb(168,85,247)'], hoverOffset: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', align: 'center', labels: { boxWidth: 10, padding: 10, font: { size: 10 } } } } }
+      });
+    }
+
+    function copyToClipboard(button, text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        button.textContent = 'Copied!';
+        setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+      } catch (e) { console.error('Copy failed', e); }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('app-navigation').addEventListener('click', e => {
+        if (e.target.classList.contains('tab-button')) applyFilter(e.target.dataset.filter);
+      });
+      renderPlaybook();
+      setupChart();
+    });
+  </script>
+</body>
+</html>
